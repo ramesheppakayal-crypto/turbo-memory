@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>freeimg · pinterest style</title>
+  <!-- Font Awesome 6 (stable icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* -------------------------------
+       GLOBAL RESET & VARIABLES
+    ------------------------------- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #f8f9fc;
+      color: #111;
+      line-height: 1.4;
+    }
+
+    #app {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 8px 80px 8px; /* bottom nav space */
+      position: relative;
+      min-height: 100vh;
+    }
+
+    /* ----- MASONRY GRID (pure CSS columns, perfect Pinterest) ----- */
+    .masonry-grid {
+      column-count: 2;
+      column-gap: 16px;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .masonry-grid { column-count: 3; }
+    }
+    @media (min-width: 1024px) {
+      .masonry-grid { column-count: 4; }
+    }
+
+    /* cards – clean, no cut, large readable */
+    .media-card {
+      break-inside: avoid;
+      margin-bottom: 16px;
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.02), 0 4px 12px rgba(0,0,0,0.03);
+      transition: transform 0.2s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .media-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.06);
+    }
+
+    /* thumbnail container */
+    .card-media {
+      position: relative;
+      width: 100%;
+      background: #f0f2f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-media img,
+    .card-media video {
+      width: 100%;
+      height: auto;
+      display: block;
+      object-fit: cover;
+      aspect-ratio: 1 / 1; /* fallback, but actual ratio kept */
+    }
+
+    /* minimal overlay for badges (photo/video) */
+    .media-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
+      color: white;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 30px;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+      pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .play-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.7);
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 22px;
+      backdrop-filter: blur(2px);
+      border: 1.5px solid rgba(255,255,255,0.5);
+      pointer-events: none;
+    }
+
+    /* bottom action bar — ALWAYS VISIBLE, large touch targets */
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 12px 8px;
+      background: white;
+      border-top: 1px solid rgba(0,0,0,0.02);
+      width: 100%;
+    }
+
+    .action-btn {
+      background: transparent;
+      border: none;
+      font-size: 18px;
+      color: #444;
+      padding: 10px 14px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .action-btn i {
+      font-size: 1.3rem;
+    }
+
+    .action-btn:active {
+      background: #f0f0f0;
+    }
+
+    /* photographer name — small, minimal */
+    .photographer {
+      font-size: 12px;
+      color: #6b6b6b;
+      padding: 6px 12px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photographer i {
+      font-size: 12px;
+      color: #999;
+    }
+
+    /* NO long titles, NO descriptions — ONLY photographer name */
+
+    /* bottom navigation — STICKY, clean, large zones */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0 24px;
+      border-top: 1px solid rgba(0,0,0,0.04);
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.02);
+      z-index: 50;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: #777;
+      background: none;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.1s;
+      font-weight: 500;
+    }
+
+    .nav-item i {
+      font-size: 22px;
+      margin-bottom: 2px;
+    }
+
+    .nav-item.active {
+      color: #e60023; /* pinterest red */
+      background: rgba(230, 0, 35, 0.05);
+    }
+
+    /* pages — switch visibility */
+    .page {
+      display: none;
+    }
+    .page.active {
+      display: block;
+    }
+
+    /* search header */
+    .search-header {
+      padding: 16px 0 8px;
+      position: sticky;
+      top: 0;
+      background: #f8f9fc;
+      z-index: 20;
+    }
+    #search-input {
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      background: white;
+      border-radius: 40px;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+      border: 1px solid #eee;
+    }
+    #search-input:focus {
+      outline: none;
+      border-color: #ccc;
+    }
+
+    /* load more button — hidden by default, shown only when hasMore */
+    .load-more-btn {
+      display: none;  /* hidden until hasMore = true */
+      width: 100%;
+      padding: 16px;
+      margin: 24px 0 30px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 60px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #222;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .load-more-btn.visible {
+      display: block;
+    }
+    .load-more-btn i {
+      margin-right: 8px;
+    }
+    .load-more-btn:active {
+      background: #f5f5f5;
+    }
+
+    /* video modal — clean, no overlay buttons */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-content {
+      max-width: 900px;
+      width: 100%;
+      background: black;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-video {
+      width: 100%;
+      max-height: 60vh;
+      object-fit: contain;
+      background: black;
+    }
+    .modal-controls {
+      background: white;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 20px;
+      margin-left: auto;
+    }
+    .modal-actions .action-btn {
+      background: #f2f2f2;
+      padding: 12px 20px;
+      border-radius: 40px;
+    }
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 28px;
+      cursor: pointer;
+      color: #333;
+      padding: 0 12px;
+    }
+
+    /* empty states */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #777;
+      font-size: 16px;
+    }
+
+    /* utility */
+    .hidden { display: none; }
+    i { pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- PAGES (each independent) -->
+    <!-- HOME -->
+    <div id="home-page" class="page active">
+      <div class="masonry-grid" id="home-grid"></div>
+      <div id="home-loader-container" style="text-align: center; padding: 20px;">
+        <button class="load-more-btn" id="home-load-more"><i class="fas fa-arrow-down"></i> LOAD MORE</button>
+      </div>
+    </div>
+    <!-- SEARCH -->
+    <div id="search-page" class="page">
+      <div class="search-header">
+        <input type="search" id="search-input" placeholder="Search photos & videos..." autocomplete="off">
+      </div>
+      <div class="masonry-grid" id="search-grid"></div>
+      <div id="search-loader-container" style="text-align: center; padding: 20px;">
+        <button class="load-more-btn" id="search-load-more"><i class="fas fa-arrow-down"></i> LOAD MORE</button>
+      </div>
+    </div>
+    <!-- TRENDING -->
+    <div id="trending-page" class="page">
+      <div class="masonry-grid" id="trending-grid"></div>
+      <div id="trending-loader-container" style="text-align: center; padding: 20px;">
+        <button class="load-more-btn" id="trending-load-more"><i class="fas fa-arrow-down"></i> LOAD MORE</button>
+      </div>
+    </div>
+    <!-- SAVED (localStorage) -->
+    <div id="saved-page" class="page">
+      <div class="masonry-grid" id="saved-grid"></div>
+    </div>
+    <!-- DOWNLOADS (simple info page – clean & stable) -->
+    <div id="downloads-page" class="page">
+      <div class="empty-state" style="margin-top: 40px;">
+        <i class="fas fa-download" style="font-size: 48px; color: #ccc; margin-bottom: 20px;"></i>
+        <h3 style="font-weight: 600; margin-bottom: 8px;">Downloads</h3>
+        <p style="color: #888; max-width: 280px; margin: 0 auto;">Use the ⬇ button on any media to save it to your device. Downloaded files are not stored inside the app.</p>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION (sticky, clean) -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-page="home"><i class="fas fa-home"></i><span>Home</span></button>
+      <button class="nav-item" data-page="search"><i class="fas fa-search"></i><span>Search</span></button>
+      <button class="nav-item" data-page="trending"><i class="fas fa-fire"></i><span>Trending</span></button>
+      <button class="nav-item" data-page="saved"><i class="fas fa-bookmark"></i><span>Saved</span></button>
+      <button class="nav-item" data-page="downloads"><i class="fas fa-arrow-down"></i><span>Downloads</span></button>
+    </nav>
+  </div>
+
+  <!-- VIDEO MODAL (clean, video top, controls below) -->
+  <div id="videoModal" class="modal">
+    <div class="modal-content">
+      <video id="modalVideoPlayer" controls class="modal-video" playsinline></video>
+      <div class="modal-controls">
+        <span class="photographer" id="modalPhotographer"><i class="fas fa-camera"></i> </span>
+        <div class="modal-actions">
+          <button class="action-btn" id="modalLikeBtn"><i class="far fa-heart"></i> Like</button>
+          <button class="action-btn" id="modalSaveBtn"><i class="far fa-bookmark"></i> Save</button>
+          <button class="action-btn" id="modalDownloadBtn"><i class="fas fa-arrow-down"></i> Download</button>
+          <button class="close-modal" id="closeModalBtn"><i class="fas fa-times"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      "use strict";
+
+      // ---------- 🔧 CONFIG ----------
+      const APP_NAME = "freeimg";
+      const PEXELS_API_KEY = "FpqMpMOTkXHed2Dy9u5xnY0Yx1rkWoYduU55BaAHRcMU4sjw8qDYLbVs";
+      const PHOTO_BASE = 'https://api.pexels.com/v1/';
+      const VIDEO_BASE = 'https://api.pexels.com/videos/';
+
+      // ---------- 📦 GLOBAL STATE ----------
+      let savedItems = [];
+
+      // home state
+      let homePhotoPage = 1, homeVideoPage = 1, homeLoading = false, homeHasMore = true;
+      // trending state
+      let trendingPhotoPage = 1, trendingVideoPage = 1, trendingLoading = false, trendingHasMore = true;
+      // search state
+      let searchQuery = '', searchPhotoPage = 1, searchVideoPage = 1, searchLoading = false, searchHasMore = false;
+
+      let searchTimeout = null;
+
+      // ---------- 💾 SAVE SYSTEM (localStorage, CRITICAL) ----------
+      function loadSaved() {
+        const stored = localStorage.getItem('freeimg_saved');
+        if (stored) {
+          try { savedItems = JSON.parse(stored); } catch(e){ savedItems = []; }
+        } else {
+          savedItems = [];
+        }
+      }
+      function saveToLocalStorage() {
+        localStorage.setItem('freeimg_saved', JSON.stringify(savedItems));
+      }
+      function isSaved(id, type) {
+        return savedItems.some(item => item.id === id && item.type === type);
+      }
+      function toggleSave(item) {
+        const exists = savedItems.findIndex(s => s.id === item.id && s.type === item.type);
+        if (exists !== -1) {
+          savedItems.splice(exists, 1);
+        } else {
+          savedItems.push({
+            id: item.id,
+            type: item.type,
+            url: item.url,
+            preview: item.preview,
+            photographer: item.photographer
+          });
+        }
+        saveToLocalStorage();
+        document.querySelectorAll(`.media-card[data-id="${item.id}"][data-type="${item.type}"] .save-btn i`).forEach(icon => {
+          if (isSaved(item.id, item.type)) {
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+          } else {
+            icon.classList.remove('fas');
+            icon.classList.add('far');
+          }
+        });
+      }
+
+      // ---------- 🔌 API HELPERS (auth always) ----------
+      async function apiFetch(url) {
+        const res = await fetch(url, {
+          headers: { 'Authorization': PEXELS_API_KEY }
+        });
+        if (!res.ok) throw new Error(`API error ${res.status}`);
+        return res.json();
+      }
+
+      function getBestVideoURL(videoObj) {
+        if (!videoObj || !videoObj.video_files) return '';
+        const files = videoObj.video_files;
+        const hd = files.find(f => f.quality === 'hd');
+        if (hd) return hd.link;
+        const sd = files.find(f => f.quality === 'sd');
+        if (sd) return sd.link;
+        return files[0]?.link || '';
+      }
+
+      // ---------- ⬇️ DOWNLOAD (100% WORKING) ----------
+      async function downloadFile(url, filename) {
+        try {
+          const res = await fetch(url, { mode: 'cors' });
+          const blob = await res.blob();
+          const blobURL = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobURL;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(blobURL);
+        } catch (e) {
+          alert('Download failed. Try again.');
+        }
+      }
+
+      // ---------- 🧱 RENDER CARDS (pure UI, NO long text) ----------
+      function createCardElement(item) {
+        const card = document.createElement('div');
+        card.className = 'media-card';
+        card.dataset.id = item.id;
+        card.dataset.type = item.type;
+
+        const mediaDiv = document.createElement('div');
+        mediaDiv.className = 'card-media';
+        const img = document.createElement('img');
+        img.src = item.preview;
+        img.alt = '';
+        img.loading = 'lazy';
+        mediaDiv.appendChild(img);
+
+        const badge = document.createElement('span');
+        badge.className = 'media-badge';
+        if (item.type === 'photo') {
+          badge.innerHTML = '<i class="fas fa-camera"></i> PHOTO';
+        } else {
+          badge.innerHTML = '<i class="fas fa-video"></i> VIDEO';
+          const playIcon = document.createElement('div');
+          playIcon.className = 'play-badge';
+          playIcon.innerHTML = '<i class="fas fa-play"></i>';
+          mediaDiv.appendChild(playIcon);
+        }
+        mediaDiv.appendChild(badge);
+
+        const photog = document.createElement('div');
+        photog.className = 'photographer';
+        photog.innerHTML = `<i class="fas fa-user-circle"></i> ${item.photographer || 'Pexels'}`;
+
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+
+        const likeBtn = document.createElement('button');
+        likeBtn.className = 'action-btn like-btn';
+        likeBtn.innerHTML = '<i class="far fa-heart"></i>';
+        likeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const icon = likeBtn.querySelector('i');
+          icon.classList.toggle('far');
+          icon.classList.toggle('fas');
+        });
+
+        const saveBtn = document.createElement('button');
+        saveBtn.className = 'action-btn save-btn';
+        const isSavedItem = isSaved(item.id, item.type);
+        saveBtn.innerHTML = isSavedItem ? '<i class="fas fa-bookmark"></i>' : '<i class="far fa-bookmark"></i>';
+        saveBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSave(item);
+        });
+
+        const downloadBtn = document.createElement('button');
+        downloadBtn.className = 'action-btn';
+        downloadBtn.innerHTML = '<i class="fas fa-arrow-down"></i>';
+        downloadBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          let url = item.url;
+          let ext = item.type === 'photo' ? '.jpg' : '.mp4';
+          let filename = `pexels-${item.id}${ext}`;
+          await downloadFile(url, filename);
+        });
+
+        actions.appendChild(likeBtn);
+        actions.appendChild(saveBtn);
+        actions.appendChild(downloadBtn);
+
+        card.appendChild(mediaDiv);
+        card.appendChild(photog);
+        card.appendChild(actions);
+
+        if (item.type === 'video') {
+          card.style.cursor = 'pointer';
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.action-btn')) return;
+            openVideoModal(item);
+          });
+        }
+        return card;
+      }
+
+      // ---------- 🎬 VIDEO MODAL ----------
+      const modal = document.getElementById('videoModal');
+      const modalVideo = document.getElementById('modalVideoPlayer');
+      const modalPhotographer = document.getElementById('modalPhotographer');
+      const modalLike = document.getElementById('modalLikeBtn');
+      const modalSave = document.getElementById('modalSaveBtn');
+      const modalDownload = document.getElementById('modalDownloadBtn');
+      let currentModalItem = null;
+
+      function openVideoModal(item) {
+        currentModalItem = item;
+        modalVideo.src = item.url;
+        modalPhotographer.innerHTML = `<i class="fas fa-user-circle"></i> ${item.photographer}`;
+        const isSavedNow = isSaved(item.id, item.type);
+        modalSave.innerHTML = isSavedNow ? '<i class="fas fa-bookmark"></i> Save' : '<i class="far fa-bookmark"></i> Save';
+        modalLike.innerHTML = '<i class="far fa-heart"></i> Like';
+        modal.style.display = 'flex';
+      }
+
+      modalLike.onclick = (e) => {
+        e.stopPropagation();
+        const icon = modalLike.querySelector('i');
+        icon.classList.toggle('far');
+        icon.classList.toggle('fas');
+      };
+      modalSave.onclick = (e) => {
+        e.stopPropagation();
+        if (currentModalItem) {
+          toggleSave(currentModalItem);
+          const isNow = isSaved(currentModalItem.id, currentModalItem.type);
+          modalSave.innerHTML = isNow ? '<i class="fas fa-bookmark"></i> Save' : '<i class="far fa-bookmark"></i> Save';
+        }
+      };
+      modalDownload.onclick = (e) => {
+        e.stopPropagation();
+        if (currentModalItem) {
+          let filename = `pexels-${currentModalItem.id}.mp4`;
+          downloadFile(currentModalItem.url, filename);
+        }
+      };
+      document.getElementById('closeModalBtn').onclick = () => {
+        modal.style.display = 'none';
+        modalVideo.pause();
+        modalVideo.src = '';
+      };
+      window.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+
+      // ---------- 🌉 FETCH & MERGE ----------
+      // Helper to update load more button visibility
+      function setLoadMoreVisibility(page, hasMore) {
+        const btn = document.getElementById(`${page}-load-more`);
+        if (!btn) return;
+        if (hasMore) {
+          btn.classList.add('visible');
+        } else {
+          btn.classList.remove('visible');
+        }
+      }
+
+      // HOME
+      async function fetchHomeBatch(append = false) {
+        if (homeLoading) return;
+        homeLoading = true;
+        try {
+          const [photosRes, videosRes] = await Promise.all([
+            apiFetch(`${PHOTO_BASE}curated?page=${homePhotoPage}&per_page=15`),
+            apiFetch(`${VIDEO_BASE}popular?page=${homeVideoPage}&per_page=15`)
+          ]);
+          const photos = photosRes.photos.map(p => ({
+            id: p.id, type: 'photo', url: p.src.large2x || p.src.original, preview: p.src.medium,
+            photographer: p.photographer
+          }));
+          const videos = videosRes.videos.map(v => ({
+            id: v.id, type: 'video', url: getBestVideoURL(v), preview: v.image,
+            photographer: v.user?.name || 'Pexels'
+          }));
+          const combined = [];
+          const max = Math.max(photos.length, videos.length);
+          for (let i=0; i<max; i++) {
+            if (photos[i]) combined.push(photos[i]);
+            if (videos[i]) combined.push(videos[i]);
+          }
+          appendCards(combined, 'home-grid', append);
+          if (append) { homePhotoPage++; homeVideoPage++; }
+          else homePhotoPage = 1, homeVideoPage = 1;
+          
+          homeHasMore = !!(photosRes.next_page || videosRes.next_page);
+          setLoadMoreVisibility('home', homeHasMore);
+        } catch(e) { console.error(e); homeHasMore = false; setLoadMoreVisibility('home', false); }
+        homeLoading = false;
+      }
+
+      // TRENDING
+      async function fetchTrendingBatch(append = false) {
+        if (trendingLoading) return;
+        trendingLoading = true;
+        try {
+          const [photosRes, videosRes] = await Promise.all([
+            apiFetch(`${PHOTO_BASE}curated?page=${trendingPhotoPage}&per_page=15`),
+            apiFetch(`${VIDEO_BASE}popular?page=${trendingVideoPage}&per_page=15`)
+          ]);
+          const photos = photosRes.photos.map(p => ({ id: p.id, type: 'photo', url: p.src.large2x || p.src.original, preview: p.src.medium, photographer: p.photographer }));
+          const videos = videosRes.videos.map(v => ({ id: v.id, type: 'video', url: getBestVideoURL(v), preview: v.image, photographer: v.user?.name || 'Pexels' }));
+          const combined = [];
+          const max = Math.max(photos.length, videos.length);
+          for (let i=0; i<max; i++) { if (photos[i]) combined.push(photos[i]); if (videos[i]) combined.push(videos[i]); }
+          appendCards(combined, 'trending-grid', append);
+          if (append) { trendingPhotoPage++; trendingVideoPage++; }
+          else { trendingPhotoPage = 1; trendingVideoPage = 1; }
+          trendingHasMore = !!(photosRes.next_page || videosRes.next_page);
+          setLoadMoreVisibility('trending', trendingHasMore);
+        } catch(e) { trendingHasMore = false; setLoadMoreVisibility('trending', false); }
+        trendingLoading = false;
+      }
+
+      // SEARCH
+      async function fetchSearchBatch(query, append = false) {
+        if (!query || query.length < 2) {
+          // clear grid, hide load more
+          document.getElementById('search-grid').innerHTML = '<div class="empty-state">Type at least 2 characters</div>';
+          setLoadMoreVisibility('search', false);
+          searchLoading = false;
+          return;
+        }
+        if (searchLoading) return;
+        searchLoading = true;
+        try {
+          const [photosRes, videosRes] = await Promise.all([
+            apiFetch(`${PHOTO_BASE}search?query=${encodeURIComponent(query)}&page=${searchPhotoPage}&per_page=15`),
+            apiFetch(`${VIDEO_BASE}search?query=${encodeURIComponent(query)}&page=${searchVideoPage}&per_page=15`)
+          ]);
+          const photos = photosRes.photos.map(p => ({ id: p.id, type: 'photo', url: p.src.large2x || p.src.original, preview: p.src.medium, photographer: p.photographer }));
+          const videos = videosRes.videos.map(v => ({ id: v.id, type: 'video', url: getBestVideoURL(v), preview: v.image, photographer: v.user?.name || 'Pexels' }));
+          const combined = [];
+          const max = Math.max(photos.length, videos.length);
+          for (let i=0; i<max; i++) { if (photos[i]) combined.push(photos[i]); if (videos[i]) combined.push(videos[i]); }
+          
+          if (!append) {
+            document.getElementById('search-grid').innerHTML = '';
+          }
+          appendCards(combined, 'search-grid', true);
+          
+          if (append) { searchPhotoPage++; searchVideoPage++; }
+          else { searchPhotoPage = 1; searchVideoPage = 1; }
+
+          searchHasMore = !!(photosRes.next_page || videosRes.next_page);
+          setLoadMoreVisibility('search', searchHasMore);
+
+          // if no results and not appended, show empty state
+          if (!append && combined.length === 0) {
+            document.getElementById('search-grid').innerHTML = '<div class="empty-state">No results found</div>';
+            setLoadMoreVisibility('search', false);
+          }
+        } catch(e) { 
+          console.error(e);
+          searchHasMore = false; 
+          setLoadMoreVisibility('search', false); 
+        }
+        searchLoading = false;
+      }
+
+      function appendCards(items, gridId, append = true) {
+        const grid = document.getElementById(gridId);
+        if (!grid) return;
+        if (!append) grid.innerHTML = '';
+        items.forEach(item => {
+          grid.appendChild(createCardElement(item));
+        });
+      }
+
+      // ---------- 🔍 SEARCH DEBOUNCE ----------
+      function setupSearch() {
+        const input = document.getElementById('search-input');
+        input.addEventListener('input', function() {
+          clearTimeout(searchTimeout);
+          const val = this.value.trim();
+          searchQuery = val;
+          
+          // immediately hide load more and clear grid if query too short
+          if (val.length < 2) {
+            document.getElementById('search-grid').innerHTML = '<div class="empty-state">Type at least 2 characters</div>';
+            setLoadMoreVisibility('search', false);
+            return;
+          }
+
+          searchTimeout = setTimeout(() => {
+            searchPhotoPage = 1;
+            searchVideoPage = 1;
+            fetchSearchBatch(val, false);
+          }, 500);
+        });
+      }
+
+      // ---------- 💾 RENDER SAVED PAGE ----------
+      function renderSavedPage() {
+        const grid = document.getElementById('saved-grid');
+        grid.innerHTML = '';
+        if (savedItems.length === 0) {
+          grid.innerHTML = '<div class="empty-state"><i class="far fa-bookmark" style="font-size:40px;"></i><p style="margin-top:16px;">No saved items yet</p></div>';
+          return;
+        }
+        savedItems.forEach(item => {
+          const card = createCardElement(item);
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'action-btn';
+          removeBtn.innerHTML = '<i class="fas fa-trash"></i>';
+          removeBtn.style.color = '#e60023';
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSave(item);
+            renderSavedPage();
+          });
+          card.querySelector('.card-actions').appendChild(removeBtn);
+          grid.appendChild(card);
+        });
+      }
+
+      // ---------- 🧭 BOTTOM NAVIGATION ----------
+      function initNavigation() {
+        const navItems = document.querySelectorAll('.nav-item');
+        const pages = {
+          home: document.getElementById('home-page'),
+          search: document.getElementById('search-page'),
+          trending: document.getElementById('trending-page'),
+          saved: document.getElementById('saved-page'),
+          downloads: document.getElementById('downloads-page')
+        };
+        navItems.forEach(item => {
+          item.addEventListener('click', () => {
+            navItems.forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+            const pageId = item.dataset.page;
+            Object.values(pages).forEach(p => p.classList.remove('active'));
+            pages[pageId].classList.add('active');
+            
+            if (pageId === 'home' && document.getElementById('home-grid').children.length === 0) {
+              homePhotoPage = 1; homeVideoPage = 1; homeHasMore = true;
+              fetchHomeBatch(false);
+            }
+            if (pageId === 'trending' && document.getElementById('trending-grid').children.length === 0) {
+              trendingPhotoPage = 1; trendingVideoPage = 1; trendingHasMore = true;
+              fetchTrendingBatch(false);
+            }
+            if (pageId === 'saved') renderSavedPage();
+            if (pageId === 'search') {
+              // reset search input and grid to initial state
+              document.getElementById('search-input').value = '';
+              searchQuery = '';
+              document.getElementById('search-grid').innerHTML = '<div class="empty-state">Type at least 2 characters</div>';
+              setLoadMoreVisibility('search', false);
+            }
+          });
+        });
+      }
+
+      // ---------- LOAD MORE BUTTONS ----------
+      document.getElementById('home-load-more').addEventListener('click', () => fetchHomeBatch(true));
+      document.getElementById('trending-load-more').addEventListener('click', () => fetchTrendingBatch(true));
+      document.getElementById('search-load-more').addEventListener('click', () => {
+        if (searchQuery.length >= 2) fetchSearchBatch(searchQuery, true);
+      });
+
+      // ---------- 🚀 INIT ----------
+      function init() {
+        loadSaved();
+        initNavigation();
+        setupSearch();
+        // initial home load
+        fetchHomeBatch(false);
+        // set initial load more visibility for home (true)
+        setLoadMoreVisibility('home', true);
+        // trending hidden initially (will be shown when visited)
+        setLoadMoreVisibility('trending', false);
+        setLoadMoreVisibility('search', false);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
